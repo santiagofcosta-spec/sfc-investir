@@ -150,11 +150,15 @@
       }
       ch.reset(); ch.update(); }),{threshold:.35});
     const FOTOS=['orla','noite','v-sol','aerea-bombas','hero','v-tarde'];
+    // crédito de cada foto (mesmos dados de img/creditos.json): obrigatório pela licença, aparece no canto do quadro
+    const MT='Renato Soares/MTur, '+T('domínio público','dominio público');
+    const CREDITO={orla:MT,'aerea-bombas':MT,'v-tarde':MT,noite:'Javier Eduardo Utgés, CC BY-SA 2.0','v-sol':'Milene1996, CC BY-SA 4.0',hero:'Andreia Reis, CC BY 2.0'};
     let nFoto=0;
     const preparar=ch=>{ const c=ch.canvas; if(!c||c.id==='waves') return;
       if(naTela(c)) tocou.add(ch);   // criado já visível: a animação de criação já é a entrada
       io.observe(c);
-      const p=c.closest('.panel,.proj-agro'); if(p&&!p.classList.contains('sfc-foto')){ p.classList.add('sfc-foto'); p.style.setProperty('--foto',`url('img/${FOTOS[nFoto++%FOTOS.length]}.jpg')`); } };
+      const p=c.closest('.panel,.proj-agro'); if(p&&!p.classList.contains('sfc-foto')){ const f=FOTOS[nFoto++%FOTOS.length]; p.classList.add('sfc-foto'); p.style.setProperty('--foto',`url('img/${f}.jpg')`);
+        const cr=document.createElement('span'); cr.className='sfc-cred-painel'; cr.textContent=T('Foto de fundo: ','Foto de fondo: ')+CREDITO[f]; p.appendChild(cr); } };
     Chart.register({id:'sfcEntrada',afterInit:preparar});
     Object.values(Chart.instances||{}).forEach(preparar);
   }

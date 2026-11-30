@@ -120,3 +120,7 @@ h1,h2,.porta h2,.prova h2,.sec-h h2{font-family:var(--f-display);font-weight:600
 .foto.sfc-viver .sfc-leg small{display:block!important;visibility:visible!important;opacity:1!important;position:static!important;background:none!important;padding:0!important}
 /* Bodoni é mais larga nos números: cabe no quadro sem encostar na borda */
 html .kpis .kpi .v{font-size:clamp(18px,1.55vw,22px)!important;white-space:nowrap;overflow-wrap:normal}
+
+/* crédito da foto de fundo dos quadros com gráfico (licença) */
+.sfc-foto>.sfc-cred-painel{position:absolute!important;right:12px;bottom:6px;font-size:9.5px;color:rgba(242,239,232,.45);pointer-events:none}
+.sfc-foto{padding-bottom:22px}
