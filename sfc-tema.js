@@ -6,7 +6,8 @@
   const ES=/[?&]lang=es/.test(location.search), T=(pt,es)=>ES?es:pt;
   const fmt=n=>Math.round(n).toLocaleString('pt-BR');
   const MES=['jan','fev','mar','abr','mai','jun','jul','ago','set','out','nov','dez'];
-  const mesAno=s=>{const [y,m]=String(s||'').split('-');return m?MES[+m-1]+'/'+y:'';};
+  const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  const mesAno=s=>{const t=String(s||''); if(!/^\d{4}-\d{2}$/.test(t)) return ''; const [y,m]=t.split('-'); return MES[+m-1]?MES[+m-1]+'/'+y:'';};
   const CRED={hero:'Andreia Reis, CC BY 2.0',noite:'Javier Eduardo Utgés, CC BY-SA 2.0',orla:'MTur Destinos, domínio público'};
 
   /* ---------- crédito da foto do herói ---------- */
@@ -65,7 +66,7 @@
 
   /* ---------- cena 2: a linha do m² de Porto Belo ---------- */
   function cenaLinha(){
-    const S=(R.serieDWVPortoBelo||{}).pontos; if(!S||S.length<3) return '';
+    const S=((R.serieDWVPortoBelo||{}).pontos||[]).filter(p=>isFinite(p.t)&&isFinite(p.v)).map(p=>({...p,rot:esc(p.rot)})); if(S.length<3) return '';
     const W=640,H=330,pl=54,pr=120,pt=50,pb=34;
     const t0=S[0].t,t1=S[S.length-1].t, vmin=Math.floor(S[0].v/2000)*2000, vmax=Math.ceil(S[S.length-1].v/2000)*2000+1000;
     const X=t=>pl+(t-t0)/(t1-t0)*(W-pl-pr), Y=v=>pt+(1-(v-vmin)/(vmax-vmin))*(H-pt-pb);
@@ -75,7 +76,7 @@
     const grade=[];for(let v=vmin;v<=vmax;v+=2000) grade.push(`<line x1="${pl}" x2="${W-pr+10}" y1="${Y(v)}" y2="${Y(v)}"/><text x="${pl-8}" y="${Y(v)+4}" text-anchor="end">${(v/1000).toLocaleString('pt-BR')} mil</text>`);
     const anos=[2020,2021,2022,2023,2024,2025,2026].filter(a=>a>=Math.floor(t0)&&a<=t1+.5).map(a=>`<text x="${X(Math.min(Math.max(a+.5,t0),t1))}" y="${H-8}" text-anchor="middle">${a}</text>`).join('');
     const a=S[0], z=S[S.length-1], [zx,zy]=pts[pts.length-1], ganho=(z.v/a.v-1)*100;
-    const fontes=[...new Set(S.map(p=>p.f))].join(', ');
+    const fontes=esc([...new Set(S.map(p=>p.f))].join(', '));
     const u=(D.fipezap||{}).ultimo||{}, viz=u.itapema&&u.bc&&u.itapema[0]>z.v&&u.bc[0]>z.v?{it:u.itapema[0],bc:u.bc[0]}:null;
     return `<section class="sfc-cena" style="--foto:url('img/orla.jpg')">
       <div>
