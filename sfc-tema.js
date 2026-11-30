@@ -205,3 +205,11 @@
   const ioV=new IntersectionObserver(es=>es.forEach(e=>{ if(e.isIntersecting){ e.target.classList.add('on'); ioV.unobserve(e.target); } }),{threshold:.3});
   document.querySelectorAll('.sfc-viver').forEach(b=>ioV.observe(b));
 })();
+
+/* link discreto para a área restrita (ferramenta SFC, cifrada em /area/) */
+(function(){
+  const c=document.querySelector('.contato'); if(!c) return;
+  const a=document.createElement('a'); a.href='area/'; a.className='sfc-area';
+  a.textContent=/[?&]lang=es/.test(location.search)?'🔒 Área del consultor':'🔒 Área do consultor';
+  c.insertAdjacentElement('afterend',a);
+})();
