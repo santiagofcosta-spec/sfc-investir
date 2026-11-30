@@ -116,3 +116,88 @@
   }),{threshold:.3}):null;
   document.querySelectorAll('.sfc-cena').forEach(c=>io?io.observe(c):c.classList.add('on'));
 })();
+
+/* ===================== Site inteiro (30/11) =====================
+   1) gráficos: movimento ponto a ponto / barra a barra quando entram na tela (e foto escurecida ao fundo)
+   2) números dos quadros (KPIs) contam até o valor ao aparecer
+   3) aba Viver aqui: fotos da região nos momentos do dia (com crédito) */
+(function(){
+  const ES=/[?&]lang=es/.test(location.search), T=(pt,es)=>ES?es:pt;
+  const calmo=matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const naTela=el=>{const r=el.getBoundingClientRect();return r.width>0&&r.height>0&&r.top<innerHeight*.85&&r.bottom>innerHeight*.15;};
+
+  /* ---------- 1) gráficos ---------- */
+  if(typeof Chart!=='undefined'){
+    Chart.defaults.font.family='"Instrument Sans", system-ui, sans-serif';
+    if(!calmo){
+      Chart.defaults.animation.duration=1300;
+      Chart.defaults.animation.easing='easeOutQuart';
+      // ponto a ponto / barra a barra (só na entrada; ao digitar no simulador a troca é imediata)
+      Chart.defaults.animation.delay=ctx=>ctx.type==='data'&&ctx.mode==='default'?ctx.dataIndex*70+ctx.datasetIndex*120:0;
+    }
+    const tocou=new WeakSet();
+    const io=new IntersectionObserver(es=>es.forEach(e=>{ if(!e.isIntersecting) return;
+      const ch=Chart.getChart(e.target); if(!ch||tocou.has(ch)) return;
+      tocou.add(ch); if(calmo) return;
+      // linha: desenha da esquerda para a direita, ponto a ponto (como no vídeo); barras: sobem uma a uma
+      if(ch.config.type==='line'){
+        const n=Math.max(1,...ch.data.datasets.map(d=>(d.data||[]).length)), per=1700/n, ja=new Set();
+        const base=ctx=>{ const a=ctx.chart.chartArea; if(ctx.index===0) return a?a.bottom:0;
+          const el=ctx.chart.getDatasetMeta(ctx.datasetIndex).data[ctx.index-1]; return el?el.getProps(['y'],true).y:(a?a.bottom:0); };
+        const espera=k=>ctx=>{ if(ctx.type!=='data') return 0; const id=k+ctx.datasetIndex+'-'+ctx.index; if(ja.has(id)) return 0; ja.add(id); return ctx.index*per; };
+        ch.options.animations={x:{type:'number',easing:'linear',duration:per,from:NaN,delay:espera('x')},
+                               y:{type:'number',easing:'linear',duration:per,from:base,delay:espera('y')}};
+      }
+      ch.reset(); ch.update(); }),{threshold:.35});
+    const FOTOS=['orla','noite','v-sol','aerea-bombas','hero','v-tarde'];
+    let nFoto=0;
+    const preparar=ch=>{ const c=ch.canvas; if(!c||c.id==='waves') return;
+      if(naTela(c)) tocou.add(ch);   // criado já visível: a animação de criação já é a entrada
+      io.observe(c);
+      const p=c.closest('.panel,.proj-agro'); if(p&&!p.classList.contains('sfc-foto')){ p.classList.add('sfc-foto'); p.style.setProperty('--foto',`url('img/${FOTOS[nFoto++%FOTOS.length]}.jpg')`); } };
+    Chart.register({id:'sfcEntrada',afterInit:preparar});
+    Object.values(Chart.instances||{}).forEach(preparar);
+  }
+
+  /* ---------- 2) números que contam ---------- */
+  const contados=new WeakSet();
+  const NUM=/-?\d{1,3}(?:\.\d{3})*(?:,\d+)?|-?\d+(?:,\d+)?/;
+  const contar=el=>{
+    if(contados.has(el)) return; contados.add(el);
+    if(calmo||el.children.length||el.closest('#kpisWhy')) return;
+    const txt=el.textContent, m=txt.match(NUM); if(!m) return;
+    const bruto=m[0], dec=(bruto.split(',')[1]||'').length, alvo=parseFloat(bruto.replace(/\./g,'').replace(',','.'));
+    if(!isFinite(alvo)||Math.abs(alvo)<2) return;   // números pequenos não precisam contar
+    const antes=txt.slice(0,m.index), depois=txt.slice(m.index+bruto.length), t0=performance.now(), dur=1100;
+    let ultimo=txt;
+    const passo=now=>{
+      if(el.textContent!==ultimo) return;   // o site atualizou o número no meio: para e deixa o valor dele
+      const k=Math.min(1,(now-t0)/dur), v=alvo*(1-Math.pow(1-k,3));
+      ultimo=k<1?antes+v.toLocaleString('pt-BR',{minimumFractionDigits:dec,maximumFractionDigits:dec})+depois:txt;
+      el.textContent=ultimo; if(k<1) requestAnimationFrame(passo);
+    };
+    requestAnimationFrame(passo);
+  };
+  const ioN=new IntersectionObserver(es=>es.forEach(e=>{ if(e.isIntersecting){ ioN.unobserve(e.target); contar(e.target); } }),{threshold:.6});
+  const vigiar=raiz=>raiz.querySelectorAll&&raiz.querySelectorAll('.kpi .v').forEach(v=>{ if(!contados.has(v)) ioN.observe(v); });
+  vigiar(document);
+  new MutationObserver(ms=>ms.forEach(m=>m.addedNodes.forEach(n=>n.nodeType===1&&vigiar(n.matches&&n.matches('.kpi .v')?n.parentNode:n)))).observe(document.body,{childList:true,subtree:true});
+
+  /* ---------- 3) Viver aqui ---------- */
+  const MTUR='Renato Soares/MTur, '+T('domínio público','dominio público');
+  const VIVER={
+    cafe:{f:'aerea-bombas',l:T('Praia de Bombas, Bombinhas','Playa de Bombas, Bombinhas'),c:MTUR},
+    praia:{f:'v-praia',l:T('Praia de Bombinhas','Playa de Bombinhas'),c:MTUR},
+    ilha:{f:'v-ilha',l:T('Enseada de Bombinhas','Ensenada de Bombinhas'),c:MTUR},
+    almoco:{f:'v-almoco',l:T('Praia de Bombinhas, vista do alto','Playa de Bombinhas, vista desde arriba'),c:MTUR},
+    tarde:{f:'v-tarde',l:T('Praia do Mariscal, Bombinhas','Playa del Mariscal, Bombinhas'),c:MTUR},
+    sol:{f:'v-cafe',l:T('Fim de tarde em Porto Belo','Atardecer en Porto Belo'),c:'CauLeslie, CC BY-SA 4.0'}};
+  document.querySelectorAll('#umDia .foto[data-foto]').forEach(box=>{
+    const v=VIVER[box.dataset.foto]; if(!v) return;
+    box.classList.add('sfc-viver');
+    box.insertAdjacentHTML('afterbegin',`<img src="img/${v.f}.jpg" alt="" loading="lazy"><span class="sfc-leg"><b></b><small></small></span>`);
+    box.querySelector('.sfc-leg b').textContent=v.l; box.querySelector('.sfc-leg small').textContent=T('Foto: ','Foto: ')+v.c;
+  });
+  const ioV=new IntersectionObserver(es=>es.forEach(e=>{ if(e.isIntersecting){ e.target.classList.add('on'); ioV.unobserve(e.target); } }),{threshold:.3});
+  document.querySelectorAll('.sfc-viver').forEach(b=>ioV.observe(b));
+})();
