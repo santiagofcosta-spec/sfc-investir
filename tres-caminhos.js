@@ -11,7 +11,6 @@
   const RM=(typeof SITE_CONFIG!=='undefined'&&SITE_CONFIG.referenciaMercado)||{};
   const brl=v=>'R$ '+Math.round(v).toLocaleString('pt-BR');
   const pctf=v=>(v>=0?'+':'')+Math.round(v*100)+'%';
-  const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const ratio=it[LAST]/it[0], cdiB=idxBCB('cdi')[LAST]/100, ipca=idxBCB('ipca')[LAST]/100, poup=1+pouPer();
   if(![ratio,cdiB,ipca,poup].every(x=>isFinite(x)&&x>0)) return;
   const cdiL=1+(cdiB-1)*0.85;                       // IR de 15% sobre o rendimento (aplicação acima de 2 anos)
